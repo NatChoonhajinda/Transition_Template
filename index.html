@@ -37,7 +37,7 @@
 <body class="p-4 md:p-10">
 
     <div class="max-w-[1400px] mx-auto">
-        <!-- The header control section has been removed for a cleaner look -->
+        <!-- Grid container สำหรับแสดง Transition ต่างๆ -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="gridContainer"></div>
     </div>
 
@@ -45,36 +45,31 @@
         const gridContainer = document.getElementById('gridContainer');
         
         let globalActive = true; 
-        const globalDuration = 1000; // Fixed duration for professional pacing
+        const globalDuration = 1000; // ความเร็วของการเคลื่อนไหว (ms)
         const autoLoop = true;
         const brandColor = "#0276FD";
 
+        // รายการ Transition รูปแบบต่างๆ
         const experiments = [
-            // Slide Pack
             { title: "Slide Right Reveal", type: "slide-x", easing: "easeInOutQuart" },
             { title: "Slide Up Reveal", type: "slide-y", easing: "easeOutQuint" },
             { title: "Slide Corner", type: "slide-corner", easing: "easeInOutQuart" },
             { title: "Slide & Blur", type: "slide-blur", easing: "easeInOutQuart" },
-            
-            // Blur & Depth
             { title: "Blur Dissolve", type: "blur-pro", easing: "easeInOutSine" },
             { title: "Depth Focus", type: "depth", easing: "easeInOutCubic" },
             { title: "Staggered Entrance", type: "stagger", easing: "easeOutQuart" },
             { title: "Soft Scale In", type: "basic", easing: "easeInOutQuad" },
-            
-            // Modern Masks
             { title: "Iris Expand", type: "iris", easing: "easeInOutQuint" },
             { title: "Horizontal Wipe", type: "wipe", easing: "easeInOutExpo" },
             { title: "Vertical Clip", type: "clip", easing: "easeInOutExpo" },
             { title: "Split Reveal", type: "split", easing: "easeInOutQuint" },
-            
-            // Kinetic & Advanced
             { title: "3D Perspective", type: "rotate3d", easing: "easeInOutQuart" },
             { title: "Kinetic Skew", type: "skew", easing: "easeInOutQuart" },
             { title: "Elastic Arrival", type: "elastic", easing: "easeOutElastic" },
             { title: "Motion Echo", type: "echo", easing: "easeInOutSine" }
         ];
 
+        // ฟังก์ชันการคำนวณ Easing เพื่อความนุ่มนวล
         const easings = {
             linear: t => t,
             easeInOutQuad: t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2,
@@ -96,20 +91,29 @@
         };
 
         class TransitionPost {
-            constructor(container, config) {
+            constructor(container, config, index) {
                 this.config = config;
                 this.progress = 1;
                 this.lastTime = performance.now();
 
+                const seqIndex = String(index + 1).padStart(2, '0');
+
                 const card = document.createElement('div');
                 card.className = "group bg-slate-900/40 border border-white/5 rounded-[2.25rem] overflow-hidden flex flex-col shadow-2xl transition-all duration-500 hover:translate-y-[-6px] hover:border-[#0276FD]/30 hover:bg-slate-900/60";
+                
+                // อัปเดตส่วนหัว: นำ Easing Tag ออกตามคำขอ
                 card.innerHTML = `
                     <div class="p-6 flex items-center justify-between">
-                        <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-full brand-bg opacity-10 group-hover:opacity-20 transition-opacity"></div>
-                            <div class="h-2 w-20 rounded-full bg-slate-800"></div>
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <!-- Sequential Index -->
+                            <div class="shrink-0 text-[10px] font-black brand-text bg-[#0276FD]/10 w-7 h-7 flex items-center justify-center rounded-lg border border-[#0276FD]/20">
+                                ${seqIndex}
+                            </div>
+                            <!-- Experiment Name (ชื่อข้างๆ Index) -->
+                            <div class="text-[11px] font-bold text-slate-300 truncate max-w-[200px] group-hover:text-white transition-colors">
+                                ${config.title}
+                            </div>
                         </div>
-                        <div class="text-[8px] font-black text-slate-500 bg-slate-800/40 px-2.5 py-1.5 rounded-lg uppercase tracking-[0.15em]">${config.easing}</div>
                     </div>
                     <div class="relative bg-black/50 mx-6 mb-2 rounded-2xl aspect-[4/3] flex items-center justify-center overflow-hidden border border-white/[0.03]">
                          <canvas></canvas>
@@ -117,7 +121,7 @@
                     </div>
                     <div class="p-6 pt-2">
                         <div class="flex justify-between items-center px-1 mb-1">
-                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-widest group-hover:text-white transition-colors">${config.title}</span>
+                            <span class="text-[10px] font-medium text-slate-500 uppercase tracking-widest">Progress</span>
                             <div class="h-1 w-12 bg-slate-800/50 rounded-full overflow-hidden">
                                 <div class="progress-bar h-full brand-bg" style="width: 100%"></div>
                             </div>
@@ -143,8 +147,10 @@
                 this.ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
             }
 
+            // วาดโครงสร้าง Mini UI (Object ที่ทำ Transition)
             drawMiniPost(ctx, w, h, radius = 16, alpha = 1, stagger = 0) {
                 ctx.save();
+                // วาดเงาพื้นหลัง (Static Ghost)
                 ctx.globalAlpha = 0.1;
                 ctx.fillStyle = "#161b2a";
                 ctx.beginPath();
@@ -152,6 +158,7 @@
                 else ctx.rect(-w/2, -h/2, w, h);
                 ctx.fill();
 
+                // วาด UI จริง (Animated Layer)
                 ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
                 ctx.shadowBlur = 30 * alpha;
                 ctx.shadowColor = "rgba(0,0,0,0.5)";
@@ -166,6 +173,7 @@
                 ctx.lineWidth = 1;
                 ctx.stroke();
 
+                // องค์ประกอบภายใน Mini Post
                 const pAlpha = Math.max(0, Math.min(1, alpha - stagger * 0.15));
                 ctx.save();
                 ctx.globalAlpha = pAlpha;
@@ -198,6 +206,7 @@
                 const delta = Math.min(deltaTime, 32);
                 const step = delta / globalDuration;
                 
+                // จัดการสถานะการวนลูปเข้า-ออก
                 if (globalActive) {
                     this.progress = Math.min(1.6, this.progress + step);
                     if (autoLoop && this.progress >= 1.6) globalActive = false;
@@ -225,6 +234,7 @@
                 ctx.translate(cx, cy);
                 ctx.filter = 'none';
 
+                // แยกประเภทการวาดตาม Transition Type
                 switch(this.config.type) {
                     case "slide-x":
                         ctx.translate((1-v) * 100, 0);
@@ -329,7 +339,8 @@
             }
         }
 
-        const instances = experiments.map(exp => new TransitionPost(gridContainer, exp));
+        // เริ่มสร้าง Card ทั้งหมดใน Grid
+        const instances = experiments.map((exp, i) => new TransitionPost(gridContainer, exp, i));
 
         window.addEventListener('resize', () => {
             instances.forEach(i => i.resize());
