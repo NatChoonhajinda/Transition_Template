@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional UI Transition Matrix</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #080b14;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        canvas {
+            touch-action: none;
+            width: 100% !important;
+            height: auto !important;
+        }
+        .brand-text { color: #0276FD; }
+        .brand-bg { background-color: #0276FD; }
+        
+        @keyframes shimmer {
+            0% { opacity: 0.3; }
+            50% { opacity: 0.5; }
+            100% { opacity: 0.3; }
+        }
+        .skeleton-shimmer {
+            animation: shimmer 3s infinite ease-in-out;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0b0f1a; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #0276FD; }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+    <div class="max-w-[1400px] mx-auto">
+        <!-- The header control section has been removed for a cleaner look -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="gridContainer"></div>
+    </div>
+
+    <script>
+        const gridContainer = document.getElementById('gridContainer');
+        
+        let globalActive = true; 
+        const globalDuration = 1000; // Fixed duration for professional pacing
+        const autoLoop = true;
+        const brandColor = "#0276FD";
+
+        const experiments = [
+            // Slide Pack
+            { title: "Slide Right Reveal", type: "slide-x", easing: "easeInOutQuart" },
+            { title: "Slide Up Reveal", type: "slide-y", easing: "easeOutQuint" },
+            { title: "Slide Corner", type: "slide-corner", easing: "easeInOutQuart" },
+            { title: "Slide & Blur", type: "slide-blur", easing: "easeInOutQuart" },
+            
+            // Blur & Depth
+            { title: "Blur Dissolve", type: "blur-pro", easing: "easeInOutSine" },
+            { title: "Depth Focus", type: "depth", easing: "easeInOutCubic" },
+            { title: "Staggered Entrance", type: "stagger", easing: "easeOutQuart" },
+            { title: "Soft Scale In", type: "basic", easing: "easeInOutQuad" },
+            
+            // Modern Masks
+            { title: "Iris Expand", type: "iris", easing: "easeInOutQuint" },
+            { title: "Horizontal Wipe", type: "wipe", easing: "easeInOutExpo" },
+            { title: "Vertical Clip", type: "clip", easing: "easeInOutExpo" },
+            { title: "Split Reveal", type: "split", easing: "easeInOutQuint" },
+            
+            // Kinetic & Advanced
+            { title: "3D Perspective", type: "rotate3d", easing: "easeInOutQuart" },
+            { title: "Kinetic Skew", type: "skew", easing: "easeInOutQuart" },
+            { title: "Elastic Arrival", type: "elastic", easing: "easeOutElastic" },
+            { title: "Motion Echo", type: "echo", easing: "easeInOutSine" }
+        ];
+
+        const easings = {
+            linear: t => t,
+            easeInOutQuad: t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2,
+            easeInOutCubic: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+            easeInOutQuart: t => t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2,
+            easeOutQuart: t => 1 - Math.pow(1 - t, 4),
+            easeInOutQuint: t => t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2,
+            easeOutQuint: t => 1 - Math.pow(1 - t, 5),
+            easeInOutExpo: t => t === 0 ? 0 : t === 1 ? 1 : t < 0.5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2,
+            easeInOutSine: t => -(Math.cos(Math.PI * t) - 1) / 2,
+            easeOutElastic: t => t === 0 ? 0 : t === 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * 2.094) + 1,
+            easeOutBounce: t => {
+                const n1 = 7.5625, d1 = 2.75;
+                if (t < 1 / d1) return n1 * t * t;
+                else if (t < 2 / d1) return n1 * (t -= 1.5 / d1) * t + 0.75;
+                else if (t < 2.5 / d1) return n1 * (t -= 2.25 / d1) * t + 0.9375;
+                else return n1 * (t -= 2.625 / d1) * t + 0.984375;
+            }
+        };
+
+        class TransitionPost {
+            constructor(container, config) {
+                this.config = config;
+                this.progress = 1;
+                this.lastTime = performance.now();
+
+                const card = document.createElement('div');
+                card.className = "group bg-slate-900/40 border border-white/5 rounded-[2.25rem] overflow-hidden flex flex-col shadow-2xl transition-all duration-500 hover:translate-y-[-6px] hover:border-[#0276FD]/30 hover:bg-slate-900/60";
+                card.innerHTML = `
+                    <div class="p-6 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-full brand-bg opacity-10 group-hover:opacity-20 transition-opacity"></div>
+                            <div class="h-2 w-20 rounded-full bg-slate-800"></div>
+                        </div>
+                        <div class="text-[8px] font-black text-slate-500 bg-slate-800/40 px-2.5 py-1.5 rounded-lg uppercase tracking-[0.15em]">${config.easing}</div>
+                    </div>
+                    <div class="relative bg-black/50 mx-6 mb-2 rounded-2xl aspect-[4/3] flex items-center justify-center overflow-hidden border border-white/[0.03]">
+                         <canvas></canvas>
+                         <div class="absolute inset-0 opacity-[0.015] pointer-events-none" style="background-image: radial-gradient(#fff 1px, transparent 0); background-size: 16px 16px;"></div>
+                    </div>
+                    <div class="p-6 pt-2">
+                        <div class="flex justify-between items-center px-1 mb-1">
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-widest group-hover:text-white transition-colors">${config.title}</span>
+                            <div class="h-1 w-12 bg-slate-800/50 rounded-full overflow-hidden">
+                                <div class="progress-bar h-full brand-bg" style="width: 100%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+
+                this.progressBar = card.querySelector('.progress-bar');
+                this.canvas = card.querySelector('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.resize();
+                
+                requestAnimationFrame((t) => this.loop(t));
+            }
+
+            resize() {
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                this.width = rect.width;
+                this.height = rect.height;
+                this.canvas.width = this.width * window.devicePixelRatio;
+                this.canvas.height = this.height * window.devicePixelRatio;
+                this.ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            }
+
+            drawMiniPost(ctx, w, h, radius = 16, alpha = 1, stagger = 0) {
+                ctx.save();
+                ctx.globalAlpha = 0.1;
+                ctx.fillStyle = "#161b2a";
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(-w/2, -h/2, w, h, radius);
+                else ctx.rect(-w/2, -h/2, w, h);
+                ctx.fill();
+
+                ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+                ctx.shadowBlur = 30 * alpha;
+                ctx.shadowColor = "rgba(0,0,0,0.5)";
+                ctx.fillStyle = "#1e293b";
+                ctx.beginPath();
+                if (ctx.roundRect) ctx.roundRect(-w/2, -h/2, w, h, radius);
+                else ctx.rect(-w/2, -h/2, w, h);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                ctx.strokeStyle = "rgba(255,255,255,0.08)";
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                const pAlpha = Math.max(0, Math.min(1, alpha - stagger * 0.15));
+                ctx.save();
+                ctx.globalAlpha = pAlpha;
+                ctx.fillStyle = brandColor;
+                ctx.beginPath(); ctx.arc(-w/2 + 18, -h/2 + 18, 7, 0, Math.PI*2); ctx.fill();
+                ctx.restore();
+
+                const iAlpha = Math.max(0, Math.min(1, alpha - stagger * 0.35));
+                ctx.save();
+                ctx.globalAlpha = iAlpha;
+                ctx.fillStyle = "rgba(255,255,255,0.04)";
+                ctx.fillRect(-w/2 + 12, -h/2 + 36, w - 24, h/2 - 5);
+                ctx.restore();
+
+                const lAlpha = Math.max(0, Math.min(1, alpha - stagger * 0.55));
+                ctx.save();
+                ctx.globalAlpha = lAlpha;
+                ctx.fillStyle = "rgba(255,255,255,0.1)";
+                ctx.fillRect(-w/2 + 12, h/2 - 28, w - 40, 6);
+                ctx.fillRect(-w/2 + 12, h/2 - 16, w - 60, 6);
+                ctx.restore();
+
+                ctx.restore();
+            }
+
+            loop(time) {
+                const deltaTime = time - this.lastTime;
+                this.lastTime = time;
+
+                const delta = Math.min(deltaTime, 32);
+                const step = delta / globalDuration;
+                
+                if (globalActive) {
+                    this.progress = Math.min(1.6, this.progress + step);
+                    if (autoLoop && this.progress >= 1.6) globalActive = false;
+                } else {
+                    this.progress = Math.max(-0.6, this.progress - step);
+                    if (autoLoop && this.progress <= -0.6) globalActive = true;
+                }
+
+                const clamped = Math.max(0, Math.min(1, this.progress));
+                const eased = easings[this.config.easing](clamped);
+                
+                if(this.progressBar) this.progressBar.style.width = (clamped * 100) + '%';
+                this.draw(eased, clamped);
+                requestAnimationFrame((t) => this.loop(t));
+            }
+
+            draw(v, raw) {
+                const { ctx, width, height } = this;
+                ctx.clearRect(0, 0, width, height);
+                const cx = width / 2;
+                const cy = height / 2;
+                const pw = 120, ph = 140; 
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.filter = 'none';
+
+                switch(this.config.type) {
+                    case "slide-x":
+                        ctx.translate((1-v) * 100, 0);
+                        this.drawMiniPost(ctx, pw, ph, 16, v);
+                        break;
+                    case "slide-y":
+                        ctx.translate(0, (1-v) * 80);
+                        this.drawMiniPost(ctx, pw, ph, 16, v);
+                        break;
+                    case "slide-corner":
+                        ctx.translate((1-v) * 60, (1-v) * 60);
+                        this.drawMiniPost(ctx, pw, ph, 16, v);
+                        break;
+                    case "slide-blur":
+                        ctx.translate((1-v) * 100, 0);
+                        ctx.filter = `blur(${(1-v) * 15}px)`;
+                        this.drawMiniPost(ctx, pw, ph, 16, v);
+                        break;
+                    case "blur-pro":
+                        ctx.filter = `blur(${(1 - v) * 25}px)`;
+                        this.drawMiniPost(ctx, pw, ph, 16, v);
+                        break;
+                    case "wipe":
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.rect(-pw/2, -ph/2, pw * v, ph);
+                        ctx.clip();
+                        this.drawMiniPost(ctx, pw, ph, 16, 1);
+                        ctx.restore();
+                        break;
+                    case "split":
+                        ctx.save();
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.rect(-pw/2, -ph/2, pw, (ph/2) * v);
+                        ctx.clip();
+                        this.drawMiniPost(ctx, pw, ph, 16, 1);
+                        ctx.restore();
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.rect(-pw/2, ph/2 - (ph/2) * v, pw, (ph/2) * v);
+                        ctx.clip();
+                        this.drawMiniPost(ctx, pw, ph, 16, 1);
+                        ctx.restore();
+                        ctx.restore();
+                        break;
+                    case "clip":
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.rect(-pw/2, -ph/2 + (1-v)*ph, pw, ph * v);
+                        ctx.clip();
+                        this.drawMiniPost(ctx, pw, ph, 16, 1);
+                        ctx.restore();
+                        break;
+                    case "stagger":
+                        this.drawMiniPost(ctx, pw, ph, 16, v, (1-v) * 4);
+                        break;
+                    case "basic":
+                        ctx.scale(0.85 + v * 0.15, 0.85 + v * 0.15);
+                        this.drawMiniPost(ctx, pw, ph, 16, v);
+                        break;
+                    case "depth":
+                        ctx.scale(0.6 + v * 0.4, 0.6 + v * 0.4);
+                        ctx.translate(0, (1-v) * 40);
+                        ctx.filter = `blur(${(1-v) * 10}px)`;
+                        this.drawMiniPost(ctx, pw, ph, 16, v);
+                        break;
+                    case "elastic":
+                        ctx.scale(v, v);
+                        this.drawMiniPost(ctx, pw, ph, 16, v > 0.05 ? 1 : 0);
+                        break;
+                    case "iris":
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(0, 0, v * 130, 0, Math.PI * 2);
+                        ctx.clip();
+                        this.drawMiniPost(ctx, pw, ph, 16, 1);
+                        ctx.restore();
+                        break;
+                    case "rotate3d":
+                        ctx.transform(Math.cos(v * Math.PI * 2), 0, 0, 1, 0, 0);
+                        this.drawMiniPost(ctx, pw, ph, 16, v);
+                        break;
+                    case "skew":
+                        ctx.transform(1, (1-v)*0.25, 0, 1, 0, 0);
+                        this.drawMiniPost(ctx, pw, ph, 16, v);
+                        break;
+                    case "echo":
+                        for(let i=0; i<4; i++) {
+                            const ev = Math.max(0, v - (i * 0.1));
+                            ctx.save();
+                            ctx.translate(0, i * 20 * (1-v));
+                            this.drawMiniPost(ctx, pw, ph, 16, ev * 0.2);
+                            ctx.restore();
+                        }
+                        this.drawMiniPost(ctx, pw, ph, 16, v);
+                        break;
+                }
+
+                ctx.filter = 'none';
+                ctx.restore();
+            }
+        }
+
+        const instances = experiments.map(exp => new TransitionPost(gridContainer, exp));
+
+        window.addEventListener('resize', () => {
+            instances.forEach(i => i.resize());
+        });
+    </script>
+</body>
+</html>
